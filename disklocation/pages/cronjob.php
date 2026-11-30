@@ -217,8 +217,7 @@
 			$lsscsi_parser_array = lsscsi_parser($lsscsi_arr[$i]);
 			
 			$lsscsi_device[$i] = $lsscsi_parser_array["device"];					// get the device address: "1:0:0:0"
-			//$lsscsi_type[$i] = $lsscsi_parser_array["type"];					// get the type: "disk" / "process" (not in use for this script)
-			//$lsscsi_luname[$i] = $lsscsi_parser_array["luname"];					// get the logical unit name of the drive
+			//$lsscsi_type[$i] = $lsscsi_parser_array["type"];					// get the type: "disk" or others, devices other than "disk" will do an additional SMART check.
 			if($lsscsi_parser_array["devnode"]) {
 				$lsscsi_devicenode[$i] = str_replace("/dev/", "", $lsscsi_parser_array["devnode"]);	// get only the node name: "sda"
 			}
@@ -261,6 +260,7 @@
 				}
 				
 				if($smart_powermode_status == "ACTIVE" || $smart_powermode_status == "IDLE" || $force_scan) { // only get SMART data if the disk is spinning, if it is a new install/empty database, or if scan is forced.
+					$smart_output = "";
 					$smart_standby_cmd = "";
 					if(!$force_scan) {
 						$smart_standby_cmd = "-n standby";
@@ -279,7 +279,7 @@
 					$search_existing = array_search($deviceid[$i], $devices, TRUE);
 					
 					// skip if no device id exists
-					if(!empty($deviceid[$i]) && !$search_existing) {
+					if(!empty($deviceid[$i]) && !$search_existing && $smart_array["smart_support"]["available"] == true && $smart_array["smart_support"]["enabled"] == true) {
 						// If error messages exists, try to find device in case of a controller failure
 						$smart_array_messages = is_array($smart_array["smartctl"]["messages"]) ? $smart_array["smartctl"]["messages"] : null;
 						$skip_force_update = 0;
@@ -470,7 +470,7 @@
 				}
 				
 				if(!isset($argv) || !in_array("silent", $argv)) {
-					if(isset($deviceid[$i])) {
+					if(isset($deviceid[$i]) && !empty($smart_output)) {
 						$smart_output = "done in " . round((hrtime(true)-$time_start_individual)/1e+6) . "ms.\n";
 						print($smart_output);
 						$smart_log .= $smart_output;
