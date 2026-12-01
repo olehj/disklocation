@@ -37,7 +37,7 @@
 	define("DISKLOCATION_PHYSICAL", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/physical.json");
 	define("DISKLOCATION_GROUPS", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/groups.json");
 	define("DISKLOCATION_LOCK_FILE", DISKLOCATION_TMP_PATH . "/db.lock");
-	define("DISKLOCATION_LSSCSI", DISKLOCATION_TMP_PATH . "/lsscsi.dat");
+	define("DISKLOCATION_LSSCSI", DISKLOCATION_TMP_PATH . "/lsscsi.json");
 	define("DISKLOCATION_LSBLK", DISKLOCATION_TMP_PATH . "/lsblk.json");
 	define("DISKLOCATION_ZPOOL", DISKLOCATION_TMP_PATH . "/zpool_status.dat");
 	define("CRONJOB_URL", DISKLOCATION_PATH . "/pages/cronjob.php");
@@ -53,7 +53,7 @@
 	define("UNRAID_MONITOR_FILE", "monitor.ini");
 	define("SMART_ALL_FILE", "smart-all.cfg");
 	define("SMART_ONE_FILE", "smart-one.cfg");
-	define("LSSCSI_FLAGS", "-b -g -D -k");
+	define("LSSCSI_FLAGS", "-k -g -j=p");
 	
 	$unraid_version_current = parse_ini_file('/etc/unraid-version')['version'];
 	$unraid_version_720 = version_compare($unraid_version_current,'7.2.0-beta','>=');
@@ -82,8 +82,13 @@
 		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "Last Force SMART+DB job", "\n" . $get_last_cronjob);
 	}
 	
-	$lsscsi_dat = ( !file_exists(DISKLOCATION_LSSCSI) ? shell_exec("lsscsi " . LSSCSI_FLAGS) : file_get_contents(DISKLOCATION_LSSCSI) );
-	$lsscsi_arr = explode(PHP_EOL, $lsscsi_dat);
+	$lsscsi_json = json_decode(( !file_exists(DISKLOCATION_LSSCSI) ? shell_exec("lsscsi " . LSSCSI_FLAGS) : file_get_contents(DISKLOCATION_LSSCSI) ), true);
+	//$lsscsi_arr = explode(PHP_EOL, $lsscsi_dat);
+	$lsscsi_arr = array_merge($lsscsi_json["attached_scsi_device_list"], $lsscsi_json["attached_nvme_device_list"]);
+	$lsscsi_blacklist = array(
+		"BROADCOM VirtualSES"
+	);
+	
 	$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: lsscsi", $lsscsi_arr);
 	
 	if(file_exists(DISKLOCATION_LSBLK)) {
