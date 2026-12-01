@@ -29,8 +29,10 @@
 	$time_start = hrtime(true);
 	
 	function update_temp_files() {
-		$lsscsi_dat = shell_exec("lsscsi " . LSSCSI_FLAGS);
-		file_put_contents(DISKLOCATION_LSSCSI, $lsscsi_dat);
+		$lsscsi_json = json_decode(shell_exec("lsscsi " . LSSCSI_FLAGS), true);
+		file_put_contents(DISKLOCATION_LSSCSI, json_encode($lsscsi_json, JSON_PRETTY_PRINT));
+		//$lsscsi_arr = explode(PHP_EOL, $lsscsi_dat);
+		$lsscsi_arr = array_merge($lsscsi_json["attached_scsi_device_list"], $lsscsi_json["attached_nvme_device_list"]);
 		
 		$lsblk_json = shell_exec("lsblk -p -o NAME,MOUNTPOINT,SERIAL,PATH --json");
 		file_put_contents(DISKLOCATION_LSBLK, $lsblk_json);
@@ -229,7 +231,7 @@
 			// Turn it around, use devnode before sgnode:
 			$lsscsi_devicenodesg[$i] = ( empty($lsscsi_parser_array["devnode"]) ? $lsscsi_parser_array["sgnode"] : $lsscsi_parser_array["devnode"] );
 			
-			if($lsscsi_device[$i] && $lsscsi_devicenodesg[$i]) {
+			if($lsscsi_device[$i] && $lsscsi_devicenodesg[$i] && !array_intersect($lsscsi_blacklist, $lsscsi_parser_array)) {
 				$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "CRONJOB", "Scanning: " . $lsscsi_device[$i] . " Node: " . $lsscsi_devicenodesg[$i] . "");
 				
 				$smart_check_operation = shell_exec("smartctl -n standby " . $unraid_array[$lsscsi_devicenode[$i]]["smart_controller_cmd"] . " " . ( !preg_match("/dev/", "foo-" . $unraid_array[$lsscsi_devicenode[$i]]["smart_controller_cmd"] . "") ? $lsscsi_devicenodesg[$i] : "" ) . " | grep -i 'Device'");

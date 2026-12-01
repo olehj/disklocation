@@ -1104,6 +1104,21 @@
 		}
 	}
 	
+	function lsscsi_parser($input) {	// lsscsi -kgj
+		if(is_array($input)) {
+			return array(
+				'device'	=> trim(($input["lsscsi_locator"] ? $input["lsscsi_locator"] : '')),
+				'type'		=> trim(($input["devtype"] ? $input["devtype"] : ($input["peripheral_device_type"]["meaning"] ? $input["peripheral_device_type"]["meaning"] : '' ))),
+				'devnode'	=> trim(($input["kernel_node"] ? $input["kernel_node"] : ($input["kernel_device_node"] ? $input["kernel_device_node"] : '' ))),
+				'sgnode'	=> trim(($input["ng_kernel_node"] ? $input["ng_kernel_node"] : ($input["sg_kernel_node"] ? $input["sg_kernel_node"] : '' ))),
+				'model'		=> trim(($input["model"] ? $input["model"] : ($input["t10_id_strings"]["t10_vendor_identification"] && $input["t10_id_strings"]["product_identification"] ? $input["t10_id_strings"]["t10_vendor_identification"] . " " . $input["t10_id_strings"]["product_identification"] : '' )))
+			);
+		}
+		else {
+			return false;
+		}
+	}
+	/*
 	function lsscsi_parser($input) {	// lsscsi -bgDk
 		if(!empty($input)) {
 			$pattern_device = "\[(.+:.+:.+:.+)\]\s+";						// $1
@@ -1145,7 +1160,7 @@
 		}
 		else return false;
 	}
-	
+	*/
 	function dev_by_phy_path($device = null) {
 		/*
 		Array

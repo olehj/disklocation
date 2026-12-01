@@ -3,7 +3,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name             "disklocation">
 <!ENTITY author           "Ole-Henrik Jakobsen">
-<!ENTITY version          "2026.11.30">
+<!ENTITY version          "2026.12.01">
 <!ENTITY launch           "Tools/&name;">
 <!ENTITY branch           "master">
 <!ENTITY packageURL       "https://github.com/olehj/disklocation/archive/&branch;.zip">
@@ -45,6 +45,9 @@
 -->
 
 <CHANGES>
+###2026.12.01
+ - Commit #542 - MINOR: Changed the output from lsscsi to JSON, parses the data different and added blacklist to device that causes issues.
+
 ###2026.11.30
  - Commit #549 - BUG: SCSI Path not being detected. Made changes to SMART detection to include other types than just "disk".
 
