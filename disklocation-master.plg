@@ -3,7 +3,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name             "disklocation">
 <!ENTITY author           "Ole-Henrik Jakobsen">
-<!ENTITY version          "2026.12.01">
+<!ENTITY version          "2026.11.30">
 <!ENTITY launch           "Tools/&name;">
 <!ENTITY branch           "master">
 <!ENTITY packageURL       "https://github.com/olehj/disklocation/archive/&branch;.zip">
@@ -21,7 +21,7 @@
          launch="&launch;"
          pluginURL="&pluginURL;"
          icon="server"
-         min="7.4.1"
+         min="6.12.0"
          support="&pluginsupportURL;"
 >
 
@@ -45,9 +45,6 @@
 -->
 
 <CHANGES>
-###2026.12.01
- - Commit #542 - MINOR: Changed the output from lsscsi to JSON, parses the data different and added blacklist to device that causes issues. Minimum Unraid version is now set to 7.4.1 due to lsscsi 0.33 enabling JSON output and lsscsi_parser now uses JSON instead of complex regexp.
-
 ###2026.11.30
  - Commit #549 - BUG: SCSI Path not being detected. Made changes to SMART detection to include other types than just "disk".
 
