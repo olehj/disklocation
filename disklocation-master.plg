@@ -3,7 +3,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name             "disklocation">
 <!ENTITY author           "Ole-Henrik Jakobsen">
-<!ENTITY version          "2026.12.01">
+<!ENTITY version          "2026.12.16">
 <!ENTITY launch           "Tools/&name;">
 <!ENTITY branch           "master">
 <!ENTITY packageURL       "https://github.com/olehj/disklocation/archive/&branch;.zip">
@@ -45,6 +45,11 @@
 -->
 
 <CHANGES>
+###2026.12.16
+ - Commit #555 - CLEANUP: Removed specific code for Unraid 7.2 and below as Unraid 7.4.1 is required onwards.
+ - Commit #554 - MINOR: Benchmark data might have used wrong high and low values to generate the graphs, changed the way the arrays are merged.
+ - Commit #552 - MINOR: Marvell 88SE9230 Console causes periodic SATA link resets with Disk Location 2026.12.01. Issues related to #542 and #547. Added auto-ignore for devices without SMART data, this is overwritten by "Force SMART+DB" or by during boot. Regular SMART queries will read the ignore list before the query takes place.
+
 ###2026.12.01
  - Commit #542 - MINOR: Changed the output from lsscsi to JSON, parses the data different and added blacklist to device that causes issues. Minimum Unraid version is now set to 7.4.1 due to lsscsi 0.33 enabling JSON output and lsscsi_parser now uses JSON instead of complex regexp.
 
