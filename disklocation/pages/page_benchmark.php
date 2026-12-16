@@ -88,15 +88,21 @@
 			$speed_values = array();
 			switch($bench_mode) {
 				case 1:
-					$speed_values = is_array($devices[$hash]["benchmark"]["direct"]) ? $devices[$hash]["benchmark"]["direct"] : array();
+					$speed_values = is_array($devices[$hash]["benchmark"]["direct"]) ? array_slice($devices[$hash]["benchmark"]["direct"], -$bench_last_values, null, true) : array();
 					break;
 				case 2:
-					$speed_values = is_array($devices[$hash]["benchmark"]["direct"]) ? array_merge($devices[$hash]["benchmark"]["cache"], $devices[$hash]["benchmark"]["direct"]) : $devices[$hash]["benchmark"]["cache"];
+					if(is_array($devices[$hash]["benchmark"]["direct"]) && is_array($devices[$hash]["benchmark"]["cache"])) {
+						$tmp_bench_cache = array_values(array_slice($devices[$hash]["benchmark"]["cache"], -$bench_last_values, null, true));
+						$tmp_bench_direct = array_slice($devices[$hash]["benchmark"]["direct"], -$bench_last_values, null, true);
+						$speed_values = array_values($tmp_bench_cache + $tmp_bench_direct);
+					}
+					else {
+						$speed_values = array_slice($devices[$hash]["benchmark"]["cache"], -$bench_last_values, null, true);
+					}
 					break;
 				default:
-					$speed_values = $devices[$hash]["benchmark"]["cache"];
+					$speed_values = is_array($devices[$hash]["benchmark"]["cache"]) ? array_slice($devices[$hash]["benchmark"]["cache"], -$bench_last_values, null, true) : array();
 			}
-			$speed_values = is_array($speed_values) ? array_slice($speed_values, -$bench_last_values, null, true) : array();
 			is_array($speed_values) ? sort($speed_values) : $speed_values = array();
 			
 			$speed_graph_text = array();
@@ -192,16 +198,16 @@
 				</g>
 				
 				<polyline fill=\"none\" stroke=\"#" . $bgcolor_cache . "\" stroke-width=\"2\" points=\"
-					" . $graph_pos_out_cache . "
+					" . ((!$bench_mode || $bench_mode == 2) ? $graph_pos_out_cache : "") . "
 				\"></polyline>
 				<polyline fill=\"none\" stroke=\"#" . $bgcolor_unraid . "\" stroke-width=\"2\" points=\"
-					" . $graph_pos_out_direct . "
+					" . ($bench_mode >= 1 ? $graph_pos_out_direct : "") . "
 				\"></polyline>
 				<g>
-					" . $graph_pos_dots_out_cache . "
+					" . ((!$bench_mode || $bench_mode == 2) ? $graph_pos_dots_out_cache : "") . "
 				</g>
 				<g>
-					" . $graph_pos_dots_out_direct . "
+					" . ($bench_mode >= 1 ? $graph_pos_dots_out_direct : "") . "
 				</g>
 				</svg>
 			";
@@ -211,7 +217,7 @@
 	}
 ?>
 <table><tr><td style="padding: 10px 10px 10px 10px;">
-<h2 style="margin-top: -10px; padding: 0 0 <?php print($unraid_version_720 ? "0" : "25px") ?> 0;">Benchmark</h2>
+<h2 style="margin-top: -10px; padding: 0 0 0 0;">Benchmark</h2>
 <style type="text/css">      
 	.bench-graph {
 		padding: 10px; 
@@ -242,7 +248,7 @@
 		stroke: #<?php print($bgcolor_parity); ?>;
 	}
 </style>
-<form action="" method="post" <?php print($unraid_version_720 ? "style=\"margin: 0;\"" : null) ?>>
+<form action="" method="post" style="margin: 0;">
 	<table>
 		<tr>
 			<td style="vertical-align: top;">

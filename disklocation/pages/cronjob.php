@@ -183,6 +183,8 @@
 		// grab changes just in case, this will decrease Disk Location plugin loading time drastically.
 		$phyloc_array = update_temp_files();
 		
+		$json_powermode_ignore_array = file_exists(DISKLOCATION_TMP_PATH . "/powermode_ignore.json") && !$force_scan_db ? json_decode(file_get_contents(DISKLOCATION_TMP_PATH . "/powermode_ignore.json"), true) : array();
+		
 		if($force_scan_db && !in_array("status", $argv)) {
 			// wait until the cronjob has finished.
 			$retry_delay = 1;
@@ -231,7 +233,7 @@
 			// Turn it around, use devnode before sgnode:
 			$lsscsi_devicenodesg[$i] = ( empty($lsscsi_parser_array["devnode"]) ? $lsscsi_parser_array["sgnode"] : $lsscsi_parser_array["devnode"] );
 			
-			if($lsscsi_device[$i] && $lsscsi_devicenodesg[$i] && !array_intersect($lsscsi_blacklist, $lsscsi_parser_array)) {
+			if($lsscsi_device[$i] && $lsscsi_devicenodesg[$i] && !array_intersect($lsscsi_blacklist, $lsscsi_parser_array) && !in_array($lsscsi_device[$i], $json_powermode_ignore_array)) {
 				$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "CRONJOB", "Scanning: " . $lsscsi_device[$i] . " Node: " . $lsscsi_devicenodesg[$i] . "");
 				
 				$smart_check_operation = shell_exec("smartctl -n standby " . $unraid_array[$lsscsi_devicenode[$i]]["smart_controller_cmd"] . " " . ( !preg_match("/dev/", "foo-" . $unraid_array[$lsscsi_devicenode[$i]]["smart_controller_cmd"] . "") ? $lsscsi_devicenodesg[$i] : "" ) . " | grep -i 'Device'");
@@ -467,6 +469,13 @@
 							$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "CRONJOB", "#:" . $i . ":No device ID, skipping.");
 						}
 						$powermode_ignore[] = $lsscsi_device[$i]; // make an ignore list: will ignore multiple LUNs devices, accepting only the first found per serial number.
+						
+						if((!isset($argv) || !in_array("silent", $argv)) && !$skip_force_update) {
+							$smart_output = "SMART: " . str_pad($lsscsi_devicenodesg[$i], 20) . " " . str_pad("IGNORED", 8) . " " . str_pad("(" . substr($deviceid[$i], -10) . ")", 14) . "";
+							print($smart_output);
+							$smart_log .= "[" . date("Y-m-d H:i:s") . "] " . $smart_output;
+						}
+						
 						$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "CRONJOB", "#:" . $i . ":Added device ID to ignore list: $lsscsi_device[$i]");
 					}
 				}
@@ -498,9 +507,6 @@
 		
 		if(is_array($powermode) && !empty($powermode)) {
 			config_array(POWERMODE_FILE, 'w', $powermode);
-			if(isset($powermode_ignore)) {
-				config_array(POWERMODE_IGNORE_FILE, 'w', $powermode_ignore);
-			}
 		}
 		
 		if($force_scan_db) {
@@ -513,6 +519,13 @@
 				flush();
 			}
 			
+			if(isset($powermode_ignore)) {
+				if(!config_array(POWERMODE_IGNORE_FILE, 'w', $powermode_ignore)) {
+					$smart_error = "Could not save file " . POWERMODE_IGNORE_FILE . "";
+					print($smart_error);
+					$smart_log .= $smart_error;
+				}
+			}
 			if(!config_array(DISKLOCATION_DEVICES, 'w', $devices)) {
 				$smart_error = "Could not save file " . DISKLOCATION_DEVICES . "";
 				print($smart_error);
