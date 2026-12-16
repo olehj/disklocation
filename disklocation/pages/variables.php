@@ -36,6 +36,7 @@
 	define("DISKLOCATION_LOCATIONS", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/locations.json");
 	define("DISKLOCATION_PHYSICAL", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/physical.json");
 	define("DISKLOCATION_GROUPS", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/groups.json");
+	define("DISKLOCATION_BLACKLIST", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/blacklist.json");
 	define("DISKLOCATION_LOCK_FILE", DISKLOCATION_TMP_PATH . "/db.lock");
 	define("DISKLOCATION_LSSCSI", DISKLOCATION_TMP_PATH . "/lsscsi.json");
 	define("DISKLOCATION_LSBLK", DISKLOCATION_TMP_PATH . "/lsblk.json");
@@ -56,7 +57,6 @@
 	define("LSSCSI_FLAGS", "-k -g -j=p");
 	
 	$unraid_version_current = parse_ini_file('/etc/unraid-version')['version'];
-	$unraid_version_720 = version_compare($unraid_version_current,'7.2.0-beta','>=');
 	
 	$page_time_load =  array();
 	
@@ -82,14 +82,26 @@
 		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "Last Force SMART+DB job", "\n" . $get_last_cronjob);
 	}
 	
+	$lsscsi_arr = array();
+	$lsscsi_json = array();
+	$lsscsi_json["attached_scsi_device_list"] = array();
+	$lsscsi_json["attached_nvme_device_list"] = array();
+	
 	$lsscsi_json = json_decode(( !file_exists(DISKLOCATION_LSSCSI) ? shell_exec("lsscsi " . LSSCSI_FLAGS) : file_get_contents(DISKLOCATION_LSSCSI) ), true);
-	//$lsscsi_arr = explode(PHP_EOL, $lsscsi_dat);
-	$lsscsi_arr = array_merge($lsscsi_json["attached_scsi_device_list"], $lsscsi_json["attached_nvme_device_list"]);
-	$lsscsi_blacklist = array(
-		"BROADCOM VirtualSES"
-	);
+	if(is_array($lsscsi_json["attached_scsi_device_list"]) && is_array($lsscsi_json["attached_nvme_device_list"])) {
+		$lsscsi_arr = array_merge($lsscsi_json["attached_scsi_device_list"], $lsscsi_json["attached_nvme_device_list"]);
+	}
 	
 	$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: lsscsi", $lsscsi_arr);
+	
+	$blacklist = array();
+	
+	if(file_exists(DISKLOCATION_BLACKLIST)) {
+		$blacklist = json_decode(( file_exists(DISKLOCATION_BLACKLIST) ? file_get_contents(DISKLOCATION_BLACKLIST) : false ), true);
+	}
+	$lsscsi_blacklist = isset($blacklist["lsscsi"]) ? $blacklist["lsscsi"] : array();
+	
+	$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: blacklist", $blacklist);
 	
 	if(file_exists(DISKLOCATION_LSBLK)) {
 		$lsblk_array = json_decode(file_get_contents(DISKLOCATION_LSBLK), true);
