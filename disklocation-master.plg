@@ -47,7 +47,7 @@
 <CHANGES>
 ###2026.12.17
  - Commit #557 - CLEANUP: Removed SQLite remains. Old SQLite code removed and all SQLite backups will now be obsolete and can be deleted in the System page if they exists.
- - Commit #556 - CLEANUP/ENHANCEMENT: Changed the JSON output array and moved CSV to System. CSV, TSV and JSON export has been moved to System page, CSV and TSV includes still only what's defined for Information page. JSON will output everything, included benchmarks. CSV export of benchmark are now removed. New file locations/address for export files.
+ - Commit #556 - CLEANUP/ENHANCEMENT: Changed the JSON output array and moved CSV to System. CSV, TSV and JSON export has been moved to System page, CSV and TSV only includes what's defined for Information page. JSON will output everything, including benchmarks. CSV export of benchmark are now removed in favor of JSON export. New file locations/address for export files.
 
 ###2026.12.16
  - Commit #555 - CLEANUP: Removed specific code for Unraid 7.2 and below as Unraid 7.4.1 is required onwards.
