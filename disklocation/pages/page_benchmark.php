@@ -1,6 +1,6 @@
 <?php
 	/*
-	 *  Copyright 2019-2025, Ole-Henrik Jakobsen
+	 *  Copyright 2019-2026, Ole-Henrik Jakobsen
 	 *
 	 *  This file is part of Disk Location for Unraid.
 	 *
@@ -312,18 +312,6 @@
 		<li>The sorting order follows the "Information" list.</li>
 	</ul>
 </blockquote>
-<?php 
-	if(!empty($graph_out)) {
-		print("
-			<h2>Export benchmark:
-				" . ((!$bench_mode || $bench_mode == 2) ? "<a href=\"" . DISKLOCATION_PATH . "/pages/export_bench_tsv.php?download_csv=1&amp;mode=cache\">buffered</a>" : null) . "
-				" . (($bench_mode == 2 && is_array($devices[$hash]["benchmark"]["direct"])) ? "|" : null) . "
-				" . (($bench_mode >= 1 && is_array($devices[$hash]["benchmark"]["direct"])) ? "<a href=\"" . DISKLOCATION_PATH . "/pages/export_bench_tsv.php?download_csv=1&amp;mode=direct\">direct I/O</a>" : null) . "
-			</h2>
-			<hr />
-		");
-	}
-?>
 <div>
 <?php 
 	if(!empty($graph_out)) { print($graph_out); }

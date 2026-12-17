@@ -164,7 +164,6 @@
 	}
 	
 	$disklocation_error = array();
-	$disklocation_new_install = 0;
 	$group = array();
 	$unraid_disklog = array();
 	$installed_drives = array();
@@ -194,13 +193,6 @@
 	}
 	
 	require_once("default_settings.php");
-	
-	if(!file_exists(DISKLOCATION_DEVICES)) { // do not load SQLite anymore if the devices.json exists.
-		$disklocation_new_install = 1;
-		require_once("sqlite_tables.php");
-		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "REQUIRE", "sqlite_tables.php");
-	}
-	//( (file_exists("sqlite_tables.php") && file_exists(DISKLOCATION_DEVICES) && file_exists(DISKLOCATION_LOCATIONS) && file_exists(DISKLOCATION_GROUPS)) ?? unlink("sqlite_table.php") );
 	
 	// 1-10:  "group", "tray", "device", "node", "pool", "name", "lun", "manufacturer", "model", "serial"
 	// 11-20: "capacity", "cache", "rotation", "formfactor", "manufactured", "purchased", "installed", "removed", "warranty", "expires"
@@ -237,8 +229,6 @@
 	$bgcolor_flash_default = strtoupper($bgcolor_flash);
 	$bgcolor_others_default = strtoupper($bgcolor_others);
 	$bgcolor_empty_default = strtoupper($bgcolor_empty);
-	
-	$sql_status = "";
 	
 	$pattern_device_name = "/[^[:alnum:]._-]/";	// detect everything except alphanumeric, punct and dash
 	//$pattern_device_name = "/[ ]|[]|[\]]|[\]]/";	// only detect spaces and square brackets

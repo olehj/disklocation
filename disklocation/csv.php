@@ -1,6 +1,6 @@
 <?php
 	/*
-	 *  Copyright 2019-2025, Ole-Henrik Jakobsen
+	 *  Copyright 2019-2026, Ole-Henrik Jakobsen
 	 *
 	 *  This file is part of Disk Location for Unraid.
 	 *
@@ -18,9 +18,10 @@
 	 *  along with Disk Location for Unraid.  If not, see <https://www.gnu.org/licenses/>.
 	 *
 	 */
-	if(isset($_GET["download_csv"])) {
-		require_once("system.php");
-		require_once("array_devices.php");
+	
+	if(isset($_GET["download"])) {
+		require_once("pages/system.php");
+		require_once("pages/array_devices.php");
 		
 		$get_info_select = get_table_order($select_db_info, $sort_db_info, 1);
 		
@@ -65,7 +66,7 @@
 				
 				$data = $devices[$hash];
 				
-				$array = ( isset($_GET["raw_data_csv"]) ? $data["raw"] : $data["formatted"] );
+				$array = ( isset($_GET["raw"]) ? $data["raw"] : $data["formatted"] );
 				
 				$data = $data["raw"];
 				
@@ -108,10 +109,10 @@
 					$physical_traynumber = ( !isset($tray_number_override_start) ? --$drive_tray_order[$hash] : $drive_tray_order[$hash]);
 				}
 				
-				$type = ( isset($_GET["raw_data_csv"]) ? "raw" : "formatted" );
+				$type = ( isset($_GET["raw"]) ? "raw" : "formatted" );
 				$listarray = list_array($array, $type, $physical_traynumber);
 				
-				$raw_data_csv_file = ( isset($_GET["raw_data_csv"]) ? ".raw" : ".format" );
+				$raw_data_csv_file = ( isset($_GET["raw"]) ? ".raw" : ".format" );
 				
 				$arr_length = count($table_info_order_system);
 				for($i=0;$i<$arr_length;$i++) {
@@ -124,9 +125,9 @@
 		$print_csv[$i_drive][$i+0] = " ";
 		$print_csv[$i_drive+1][$i+0] = "Disk Location";
 		$print_csv[$i_drive+1][$i+1] = "" . DISKLOCATION_VERSION . "";
-		$print_csv[$i_drive+1][$i+2] = ( isset($_GET["raw_data_csv"]) ? "RAW" : "FORMATTED" );
+		$print_csv[$i_drive+1][$i+2] = ( isset($_GET["raw"]) ? "RAW" : "FORMATTED" );
 		$print_csv[$i_drive+1][$i+3] = date("Y-m-d");
 		//print_r($print_csv);
-		array_to_csv_download($print_csv, "disklocation-" . date("Ymd-His") . "" . $raw_data_csv_file . ".tsv", "\t");
+		array_to_csv_download($print_csv, "disklocation-" . date("Ymd-His") . "" . $raw_data_csv_file . "." . $_GET["delimiter"] . "sv", ($_GET["delimiter"] == "c" ? "," : "\t"));
 	}
 ?>
