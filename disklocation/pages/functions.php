@@ -217,7 +217,7 @@
 		}
 	}
 	
-	function get_table_order($select, $sort, $return = '0', $test = '') { // $return = 0: list() = multi-arrays || 1: SQL command variables || 2(column)/3(sort): validation + $test = string of valid inputs (eg. '1,1,0,0,....0')
+	function get_table_order($select, $sort, $return = '0', $test = '') { // $return = 0: list() = multi-arrays || 1: DB command variables || 2(column)/3(sort): validation + $test = string of valid inputs (eg. '1,1,0,0,....0')
 		$select = preg_replace('/\s+/', '', $select);
 		$sort = preg_replace('/\s+/', '', $sort);
 		$table = array( // Table names:
@@ -247,7 +247,7 @@
 			$sort = "asc:".implode(",", $input);
 		}
 		
-		$table_sql = array_combine($table, $input);
+		$table_db = array_combine($table, $input);
 		$table_user = array_combine($input, $table);
 		$table_names = array_combine($nice_names, $input);
 		$table_full = array_combine($full_names, $input);
@@ -273,7 +273,7 @@
 			if($return != 3) {
 				$arr_length = count($select);
 				for($i=0;$i<$arr_length;$i++) {
-					$return_table[$i] = array_search($select[$i], $table_sql);
+					$return_table[$i] = array_search($select[$i], $table_db);
 					$return_names[$i] = array_search($select[$i], $table_names);
 					$return_full[$i] = array_search($select[$i], $table_full);
 					$return_forms[$i] = $table_forms[$select[$i]];
@@ -292,7 +292,7 @@
 				$return_sort = array();
 				$arr_length = count($sort_col);
 				for($i=0;$i<$arr_length;$i++) {
-					$check_sort[$i] = array_search($sort_col[$i], $table_sql);
+					$check_sort[$i] = array_search($sort_col[$i], $table_db);
 					$return_sort[] = $table_user[$sort_col[$i]];
 					if($return == 3 && !empty($test)) {
 						if($table_allowed[$sort_col[$i]] == 0) {
@@ -327,11 +327,6 @@
 				return [$select, $return_table, $return_names, $return_full, $return_forms]; // user, column, gui, fulltext(hover), forms
 				break;
 			case 1:
-				//return array( // the old way with SQL
-				//	"db_select" => $return_table,
-				//	"db_sort" => implode(",", $return_sort),
-				//	"db_dir" => strtoupper($sort_dir[0])
-				//);
 				return array(
 					"db_select" => $return_table,
 					"db_sort" => $return_sort_str,
@@ -433,7 +428,7 @@
 	}
 	
 	// function from: https://stackoverflow.com/questions/16251625/how-to-create-and-download-a-csv-file-from-php-script
-	function array_to_csv_download($array, $filename = "output.tsv", $delimiter="\t") {
+	function array_to_csv_download($array, $filename = "output.csv", $delimiter=",") {
 		// open raw memory as file so no temp files needed, you might run out of memory though
 		$f = fopen('php://memory', 'w'); 
 		// loop over the input array
@@ -452,12 +447,12 @@
 		fpassthru($f);
 	}
 	
-	function array_to_json_download($data, $filename = "output.json") {
+	function array_to_json_download($data, $filename = "output.json", $download=false) {
 		// $data is expected to be a plain associative/indexed array ready for json_encode()
 		// (unlike array_to_csv_download, this does not need a header row baked into the array)
 		$json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
 		header('Content-Type: application/json');
-		header('Content-Disposition: attachment; filename="'.$filename.'";');
+		($download == true ? header('Content-Disposition: attachment; filename="'.$filename.'";') : null);
 		header('Content-Length: ' . strlen($json));
 		echo $json;
 	}
