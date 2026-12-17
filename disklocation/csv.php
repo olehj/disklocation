@@ -18,6 +18,7 @@
 	 *  along with Disk Location for Unraid.  If not, see <https://www.gnu.org/licenses/>.
 	 *
 	 */
+	
 	if(isset($_GET["download"])) {
 		require_once("pages/system.php");
 		require_once("pages/array_devices.php");
