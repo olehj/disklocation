@@ -34,6 +34,7 @@
 		if($device == 'skip') continue;
 		if($devicenode == 'skip') continue;
 		$pool = "";
+		$zfs_disk_info = array();
 		
 		$purchased_date = "";
 		$installed_date = "";
@@ -55,8 +56,8 @@
 		$warranty_expire = "";
 		$warranty_left = "";
 		
-		if($zfs_check) {
-			$zfs_disk_info = zfs_disk($data["smart_serialnumber"], $zfs_parser, $lsblk_array, 1);
+		if(is_array($zpool_status) && is_array($lsblk_array)) {
+			$zfs_disk_info = zfs_disk($data["smart_serialnumber"], $zpool_status, $lsblk_array);
 		}
 		if(isset($unraid_array[$devicenode]["type"])) {
 			$pool = $unraid_array[$devicenode]["type"];

@@ -217,6 +217,18 @@
 		}
 	}
 	
+	function recursive_array_search($needle,$haystack) { // from php.net: buddel
+		if(is_array($haystack)) {
+			foreach($haystack as $key=>$value) {
+				$current_key=$key;
+				if($needle===$value OR (is_array($value) && recursive_array_search($needle,$value) !== false)) {
+					return $current_key;
+				}
+			}
+		}
+		return false;
+	}
+	
 	function get_table_order($select, $sort, $return = '0', $test = '') { // $return = 0: list() = multi-arrays || 1: DB command variables || 2(column)/3(sort): validation + $test = string of valid inputs (eg. '1,1,0,0,....0')
 		$select = preg_replace('/\s+/', '', $select);
 		$sort = preg_replace('/\s+/', '', $sort);
@@ -611,64 +623,37 @@
 		}
 	}
 	
-	function zfs_check($status) {
-		if(preg_match("/\bstate\b/i", $status)) {
-			return $status;
-		}
-		else {
-			return 0;
-		}
-	}
-	
-	function zfs_parser($str) {
-		$result = array();
-		
-		$pools_pattern = "/pool:.*errors:.*(\n\n|$)/Uis";
-		preg_match_all($pools_pattern, $str, $pools, PREG_SET_ORDER);
-		
-		$i = 0;
-		while($i < count($pools)) {
-			$pattern = "/((pool|state|scan|errors): (.*)?\n|(config):[\s]+(.*)?\s\n)/Uis";
-			preg_match_all($pattern, $pools[$i][0], $matches, PREG_SET_ORDER);
-			
-			foreach($matches as $match) {
-				$length = count($match);
-				$result[$i][$match[$length-2]] = $match[$length-1];
-			}
-			
-			$i++;
-		}
-		
-		return $result;
-	}
-	
-	function zfs_node($disk, $array) {
+	function lsblk_parser($disk, $array) {
 		$key = array_search($disk, array_column($array["blockdevices"], 'serial'));
 		
 		$results = array(
 			'name' => $array["blockdevices"][$key]["name"],
 			'serial' => $array["blockdevices"][$key]["serial"],
 			'path' => $array["blockdevices"][$key]["path"],
+			'pathc' => (isset($array["blockdevices"][$key]["children"][0]["path"]) ? $array["blockdevices"][$key]["children"][0]["path"] : null),
+			'pathcc' => (isset($array["blockdevices"][$key]["children"][0]["children"][0]["path"]) ? $array["blockdevices"][$key]["children"][0]["children"][0]["path"] : null),
 			'node' => str_replace("/dev/", "", $array["blockdevices"][$key]["path"])
 		);
 		
 		return $results;
 	}
 	
-	function zfs_disk($disk, $zfs_config, $lsblk_array, $config = 0) {
-		$zfs_node = zfs_node($disk, $lsblk_array);
-		
-		$i_loop = 0;
-		while($i_loop < count($zfs_config)) {
-			$disks = explode("\n", $zfs_config[$i_loop]["config"]);
-			// Array $match: 0 = disk-by-id | 1 = state | 2 = read | 3 = write | 4 = cksum
-			for($i=0; $i < count($disks); ++$i) {
-				//if(preg_match("/(".$disk."|".$zfs_node["node"].")/", $disks[$i])) {
-				if(preg_match("/\b(" . preg_quote($disk, "/") . "|" . preg_quote($zfs_node["node"], "/") . ")(\d+|-part\d+)?\b/", $disks[$i])) { // fix by kapsaicin@github to support all device node names
-					return ( !empty($config) ? $zfs_config[$i_loop] : explode(":", preg_replace("/\s+/", ":", trim($disks[$i]))) );
+	function zfs_disk($disk, $zpool_status, $lsblk_array) {
+		$lsblk_parser = lsblk_parser($disk, $lsblk_array);
+		unset($pool, $pools);
+		foreach($zpool_status["pools"] as $pools => $pool) {
+			unset($vdev, $vdevs);
+			foreach($pool["vdevs"] as $vdevs => $vdev) {
+				if(($vdev["path"] == $lsblk_parser["path"] || $vdev["path"] == $lsblk_parser["pathc"] || $vdev["path"] == $lsblk_parser["pathcc"]) && isset($vdev["path"])) {
+					return array(
+						'serial' => $disk,
+						'path' => $vdev["path"],
+						'pool' => $pools,
+						'state' => $zpool_status["pools"][$pools]["state"],
+						'errors' => $zpool_status["pools"][$pools]["error_count"]
+					);
 				}
 			}
-			$i_loop++;
 		}
 	}
 	
@@ -836,18 +821,6 @@
 	
 	function array_duplicates($array) {
 		return count(array_filter($array)) !== count(array_unique(array_filter($array)));
-	}
-	
-	function recursive_array_search($needle,$haystack) { // from php.net: buddel
-		if(is_array($haystack)) {
-			foreach($haystack as $key=>$value) {
-				$current_key=$key;
-				if($needle===$value OR (is_array($value) && recursive_array_search($needle,$value) !== false)) {
-					return $current_key;
-				}
-			}
-		}
-		return false;
 	}
 	
 	function sort_array() { // from php.net: jimpoz
@@ -1099,8 +1072,8 @@
 		}
 	}
 	
-	function lsscsi_parser($input) {	// lsscsi -kgj
-		if(is_array($input)) {
+	function lsscsi_parser($input) {
+		if(is_array($input)) { // lsscsi -kgj (expect json_decode() $input) | lsscsi version 0.33+
 			return array(
 				'device'	=> trim(($input["lsscsi_locator"] ? $input["lsscsi_locator"] : '')),
 				'type'		=> trim(($input["devtype"] ? $input["devtype"] : ($input["peripheral_device_type"]["meaning"] ? $input["peripheral_device_type"]["meaning"] : '' ))),
@@ -1109,13 +1082,7 @@
 				'model'		=> trim(($input["model"] ? $input["model"] : ($input["t10_id_strings"]["t10_vendor_identification"] && $input["t10_id_strings"]["product_identification"] ? $input["t10_id_strings"]["t10_vendor_identification"] . " " . $input["t10_id_strings"]["product_identification"] : '' )))
 			);
 		}
-		else {
-			return false;
-		}
-	}
-	/*
-	function lsscsi_parser($input) {	// lsscsi -bgDk
-		if(!empty($input)) {
+		else if(!empty($input)) { // lsscsi -bgDk (for lsscsi versions below 0.33)
 			$pattern_device = "\[(.+:.+:.+:.+)\]\s+";						// $1
 			$pattern_type = "(0x[\da-f]{1,})\s+";							// $2
 			$pattern_devnode = "(-|(\/dev\/((h|s)d[a-z]{1,}|nvme[0-9]{1,})(n[0-9]{1,})?))\s+";	// $3
@@ -1155,7 +1122,7 @@
 		}
 		else return false;
 	}
-	*/
+	
 	function dev_by_phy_path($device = null) {
 		/*
 		Array
