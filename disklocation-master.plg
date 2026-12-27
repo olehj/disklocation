@@ -3,7 +3,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name             "disklocation">
 <!ENTITY author           "Ole-Henrik Jakobsen">
-<!ENTITY version          "2026.12.17">
+<!ENTITY version          "2026.12.27">
 <!ENTITY launch           "Tools/&name;">
 <!ENTITY branch           "master">
 <!ENTITY packageURL       "https://github.com/olehj/disklocation/archive/&branch;.zip">
@@ -21,7 +21,7 @@
          launch="&launch;"
          pluginURL="&pluginURL;"
          icon="server"
-         min="7.4.1"
+         min="7.2.0"
          support="&pluginsupportURL;"
 >
 
@@ -43,8 +43,11 @@
     You should have received a copy of the GNU General Public License
     along with Disk Location for Unraid.  If not, see <https://www.gnu.org/licenses/>.
 -->
-
 <CHANGES>
+###2026.12.27
+ - Commit #561 - ENHANCEMENT/MINOR: Use JSON output from zpool. The plugin will now fetch the JSON output from zpool status and compare multiple paths to match the assigned pools. This might also fix the issue reported at #515
+ - Commit #560 - ENHANCEMENT: Modified lsscsi parsing. Updated the code to use lsscsi without json as fallback to support Unraid 7.2 and later.
+
 ###2026.12.17
  - Commit #557 - CLEANUP: Removed SQLite remains. Old SQLite code removed and all SQLite backups will now be obsolete and can be deleted in the System page if they exists.
  - Commit #556 - CLEANUP/ENHANCEMENT: Changed the JSON output array and moved CSV to System. CSV, TSV and JSON export has been moved to System page, CSV and TSV only includes what's defined for Information page. JSON will output everything, including benchmarks. CSV export of benchmark are now removed in favor of JSON export. New file locations/address for export files.
@@ -478,6 +481,7 @@ EOL
     php -f &emhttpLOC;/pages/cronjob.php install
   else
     logit "Uptime is above 15 minutes: Force SMART must be started manually unless the files already exists."
+    php -f &emhttpLOC;/pages/cronjob.php updatetemp
   fi
   
   <!--# Update installed cronjob -->

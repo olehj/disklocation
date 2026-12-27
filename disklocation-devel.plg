@@ -3,7 +3,7 @@
 <!DOCTYPE PLUGIN [
 <!ENTITY name             "disklocation">
 <!ENTITY author           "Ole-Henrik Jakobsen">
-<!ENTITY version          "2026.12.17-0205">
+<!ENTITY version          "2026.12.27-2011">
 <!ENTITY launch           "Tools/&name;">
 <!ENTITY branch           "devel">
 <!ENTITY packageURL       "https://github.com/olehj/disklocation/archive/&branch;.zip">
@@ -239,6 +239,7 @@ EOL
     php -f &emhttpLOC;/pages/cronjob.php install
   else
     logit "Uptime is above 15 minutes: Force SMART must be started manually unless the files already exists."
+    php -f &emhttpLOC;/pages/cronjob.php updatetemp
   fi
   
   <!--# Update installed cronjob -->
