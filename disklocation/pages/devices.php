@@ -336,16 +336,17 @@
 					if(isset($displayinfo["leddiskop"])) {
 						if($array_devices[$hash]["status"] != "c") {
 							$zfs_disk_status = "";
-							if($zfs_check) {
-								$zfs_disk_status = zfs_disk($data["smart_serialnumber"], $zfs_parser, $lsblk_array);
+							
+							if(is_array($zpool_status) && is_array($lsblk_array)) {
+								$zfs_disk_status = zfs_disk($data["smart_serialnumber"], $zpool_status, $lsblk_array);
 							}
 							
 							$unraid_disk_status_color = get_powermode($device, $get_powermode);
 							
 							if(!empty($zfs_disk_status)) {
-								$unraid_array_icon = get_unraid_disk_status($zfs_disk_status[1], '', '', $force_orb_led);
-								$unraid_array_info = get_unraid_disk_status($zfs_disk_status[1],'','array', $force_orb_led);
-								$color_status = get_unraid_disk_status($zfs_disk_status[1],'','color');
+								$unraid_array_icon = get_unraid_disk_status($zfs_disk_status["state"], '', '', $force_orb_led);
+								$unraid_array_info = get_unraid_disk_status($zfs_disk_status["state"],'','array', $force_orb_led);
+								$color_status = get_unraid_disk_status($zfs_disk_status["state"],'','color');
 								if($color_status == "green" && ((empty($unraid_array[$devicenode]["color"]) && $unraid_disk_status_color == "green-blink") || $unraid_array[$devicenode]["color"] == "green-blink")) {
 									$unraid_array_icon = get_unraid_disk_status('STANDBY', '', '', $force_orb_led);
 									$unraid_array_info = get_unraid_disk_status('STANDBY','','array', $force_orb_led);

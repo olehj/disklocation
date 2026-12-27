@@ -29,16 +29,15 @@
 	$time_start = hrtime(true);
 	
 	function update_temp_files() {
-		$lsscsi_json = json_decode(shell_exec("lsscsi " . LSSCSI_FLAGS), true);
-		file_put_contents(DISKLOCATION_LSSCSI, json_encode($lsscsi_json, JSON_PRETTY_PRINT));
-		//$lsscsi_arr = explode(PHP_EOL, $lsscsi_dat);
-		$lsscsi_arr = array_merge($lsscsi_json["attached_scsi_device_list"], $lsscsi_json["attached_nvme_device_list"]);
+		$lsscsi_dat = shell_exec("lsscsi " . LSSCSI_FLAGS);
+		$lsscsi_json = ( version_compare($unraid_version_current, "7.4.1", ">=") ? json_decode($lsscsi_dat, true) : null );
+		file_put_contents(DISKLOCATION_LSSCSI, ( version_compare($unraid_version_current, "7.4.1", ">=") ? json_encode($lsscsi_json, JSON_PRETTY_PRINT) : $lsscsi_dat ) );
 		
 		$lsblk_json = shell_exec("lsblk -p -o NAME,MOUNTPOINT,SERIAL,PATH --json");
 		file_put_contents(DISKLOCATION_LSBLK, $lsblk_json);
 		
 		if(is_file("/usr/sbin/zpool")) {
-			$zpool_status = shell_exec("/usr/sbin/zpool status 2>/dev/null");
+			$zpool_status = shell_exec("/usr/sbin/zpool status -j --json-flat-vdevs 2>/dev/null");
 			file_put_contents(DISKLOCATION_ZPOOL, $zpool_status);
 		}
 		
@@ -48,6 +47,11 @@
 			
 			return $physical_locations;
 		}
+	}
+	
+	if(in_array("updatetemp", $argv)) {
+		update_temp_files();
+		exit;
 	}
 	
 	if(in_array("syslogread", $argv)) {

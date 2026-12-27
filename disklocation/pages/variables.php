@@ -38,9 +38,8 @@
 	define("DISKLOCATION_GROUPS", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/groups.json");
 	define("DISKLOCATION_BLACKLIST", UNRAID_CONFIG_PATH . "" . DISKLOCATION_PATH . "/blacklist.json");
 	define("DISKLOCATION_LOCK_FILE", DISKLOCATION_TMP_PATH . "/db.lock");
-	define("DISKLOCATION_LSSCSI", DISKLOCATION_TMP_PATH . "/lsscsi.json");
 	define("DISKLOCATION_LSBLK", DISKLOCATION_TMP_PATH . "/lsblk.json");
-	define("DISKLOCATION_ZPOOL", DISKLOCATION_TMP_PATH . "/zpool_status.dat");
+	define("DISKLOCATION_ZPOOL", DISKLOCATION_TMP_PATH . "/zpool_status.json");
 	define("CRONJOB_URL", DISKLOCATION_PATH . "/pages/cronjob.php");
 	define("CRONJOB_FILE", EMHTTP_ROOT . "" . DISKLOCATION_PATH . "/pages/cronjob.php");
 	define("POWERMODE_FILE", DISKLOCATION_TMP_PATH . "/powermode.json");
@@ -54,9 +53,11 @@
 	define("UNRAID_MONITOR_FILE", "monitor.ini");
 	define("SMART_ALL_FILE", "smart-all.cfg");
 	define("SMART_ONE_FILE", "smart-one.cfg");
-	define("LSSCSI_FLAGS", "-k -g -j=p");
 	
 	$unraid_version_current = parse_ini_file('/etc/unraid-version')['version'];
+	
+	define("DISKLOCATION_LSSCSI", (version_compare($unraid_version_current, "7.4.1", ">=") ? DISKLOCATION_TMP_PATH . "/lsscsi.json" : DISKLOCATION_TMP_PATH . "/lsscsi.dat" ));
+	define("LSSCSI_FLAGS", (version_compare($unraid_version_current, "7.4.1", ">=") ? "-k -g -j=p" : "-k -g -b -D" ));
 	
 	$page_time_load =  array();
 	
@@ -87,9 +88,13 @@
 	$lsscsi_json["attached_scsi_device_list"] = array();
 	$lsscsi_json["attached_nvme_device_list"] = array();
 	
-	$lsscsi_json = json_decode(( !file_exists(DISKLOCATION_LSSCSI) ? shell_exec("lsscsi " . LSSCSI_FLAGS) : file_get_contents(DISKLOCATION_LSSCSI) ), true);
+	$lsscsi_dat = ( !file_exists(DISKLOCATION_LSSCSI) ? shell_exec("lsscsi " . LSSCSI_FLAGS) : file_get_contents(DISKLOCATION_LSSCSI) );
+	$lsscsi_json = ( version_compare($unraid_version_current, "7.4.1", ">=") ? json_decode($lsscsi_dat, true) : null );
 	if(is_array($lsscsi_json["attached_scsi_device_list"]) && is_array($lsscsi_json["attached_nvme_device_list"])) {
 		$lsscsi_arr = array_merge($lsscsi_json["attached_scsi_device_list"], $lsscsi_json["attached_nvme_device_list"]);
+	}
+	else {
+		$lsscsi_arr = explode(PHP_EOL, $lsscsi_dat);
 	}
 	
 	$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: lsscsi", $lsscsi_arr);
@@ -112,10 +117,9 @@
 		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: phyloc", $phyloc_array);
 	}
 	if(file_exists(DISKLOCATION_ZPOOL)) {
-		$zpool_status = file_get_contents(DISKLOCATION_ZPOOL);
-		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "FILE: zpool_status", $zpool_status);
+		$zpool_status = json_decode(file_get_contents(DISKLOCATION_ZPOOL), true);
+		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: zpool_status", $zpool_status);
 	}
-	
 	if(file_exists(DISKLOCATION_CONF)) {
 		$get_disklocation_config = json_decode(file_get_contents(DISKLOCATION_CONF), true);
 		$debug_log[] = debug($debug, basename(__FILE__), __LINE__, "ARRAY: get_disklocation_config", $get_disklocation_config);
